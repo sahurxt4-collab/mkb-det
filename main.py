@@ -1,0 +1,147 @@
+"""ระบบควบคุมคอมพิวเตอร์ด้วยท่าทางใบหน้าและมือ - command line entry point.
+
+    python main.py hand            # hand mode
+    python main.py face            # face mode
+    python main.py air             # air mode: face = mouse, write letters in the air, poses = keys
+    python main.py air --teach กขค # draw these characters once each to teach your handwriting
+    python main.py game            # Minecraft-like games: face = look, left hand = walk, right = act
+    python main.py gamepad         # backup: virtual Xbox 360 pad (needs: pip install vgamepad)
+    python main.py hand --dry-run  # print commands instead of moving the mouse
+    python main.py --help
+
+Exit codes: 0 ok, 1 runtime error, 2 model/config/gamepad problem, 3 camera problem.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from gesturectl import __version__
+from gesturectl import platform_support as plat
+from gesturectl.config import Config
+
+ROOT = Path(__file__).resolve().parent
+
+
+def parse_args(argv=None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Control the computer with hand or face gestures.")
+    p.add_argument("mode", nargs="?", default="hand",
+                   choices=("hand", "face", "air", "game", "gamepad"))
+    p.add_argument("--camera", type=int, default=0, help="webcam index (default 0)")
+    p.add_argument("--width", type=int, help="camera width (default 640; 1280 in air/game/gamepad)")
+    p.add_argument("--height", type=int, help="camera height (default 480; 720 in air/game/gamepad)")
+    p.add_argument("--config", type=Path, help="JSON file with threshold overrides")
+    p.add_argument("--write-config", type=Path, metavar="FILE",
+                   help="write the default config to FILE and exit")
+    p.add_argument("--models", type=Path, default=ROOT / "models", help="folder with .task models")
+    p.add_argument("--backend", choices=("auto", "mediapipe", "opencv"), default="auto",
+                   help="landmark engine: auto = mediapipe, or opencv when the CPU has no AVX")
+    p.add_argument("--dry-run", action="store_true",
+                   help="do not control the real mouse/keyboard; print the commands instead")
+    p.add_argument("--no-preview", action="store_true", help="hide the camera image")
+    air = p.add_argument_group("air mode")
+    air.add_argument("--lang", choices=("en", "th", "num"), help="language written at start")
+    air.add_argument("--writing-hand", choices=("right", "left"), help="hand that writes")
+    air.add_argument("--teach", metavar="CHARS", default="",
+                     help="learn your handwriting: write each of CHARS once, in order")
+    p.add_argument("--record", type=Path, metavar="FILE",
+                   help="air/game/gamepad: save the landmarks (no images) to FILE for replay")
+    air.add_argument("--teach-set", choices=("en", "th", "num"),
+                     help="learn your handwriting for a whole set: write every character once")
+    air.add_argument("--user-templates", type=Path, default=ROOT / "user_templates.json",
+                     metavar="FILE", help="your taught characters (default: %(default)s)")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    return p.parse_args(argv)
+
+
+def main(argv=None) -> int:
+    args = parse_args(argv)
+    if args.write_config:
+        Config().save(args.write_config)
+        print(f"wrote {args.write_config}")
+        return 0
+    try:
+        cfg = Config.load(args.config) if args.config else Config()
+        if args.lang:
+            cfg.charset = args.lang
+        if args.writing_hand:
+            cfg.writing_hand = args.writing_hand
+        args.teach = "".join(args.teach.split())        # "ก ข ค" works too
+        if args.teach_set:
+            from gesturectl.charsets import CHARSETS
+            args.teach += CHARSETS[args.teach_set]
+            cfg.charset = args.teach_set
+        two_hands = args.mode in ("air", "game", "gamepad")
+        # hands are small at 1-2 m: a bigger image helps (use --width 640 --height 480 on slow PCs)
+        args.width = args.width or (1280 if two_hands else 640)
+        args.height = args.height or (720 if two_hands else 480)
+        if args.record and not two_hands:
+            raise ValueError("--record works in air, game and gamepad modes")
+        if args.teach and args.mode != "air":
+            raise ValueError("--teach only works in air mode")
+    except (OSError, ValueError) as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        return 2
+
+    for note in plat.environment_warnings():
+        print(f"warning: {note}", file=sys.stderr)
+    plat.enable_dpi_awareness()          # before any Tk window (Windows only)
+
+    from gesturectl.camera import Camera, CameraError
+    from gesturectl.detector import ModelMissingError, choose_backend, make_detector
+    from gesturectl.output import PynputBackend, RecordingBackend
+
+    control = None
+    if args.mode == "air":
+        from gesturectl.pipeline import make_controller
+        from gesturectl.recognizer import append_template
+        try:
+            control = make_controller(
+                "air", cfg, user_templates=args.user_templates, teach=args.teach,
+                on_teach=lambda cs, ch, cloud: append_template(args.user_templates, cs, ch, cloud))
+        except (OSError, ValueError) as exc:
+            print(f"template error: {exc}", file=sys.stderr)
+            return 2
+    gamepad = None
+    if args.mode == "gamepad":
+        from gesturectl.gamepad import GamepadUnavailable, RecordingGamepad, VGamepadBackend
+        try:
+            gamepad = RecordingGamepad(echo=print) if args.dry_run else VGamepadBackend()
+        except GamepadUnavailable as exc:
+            print(exc, file=sys.stderr)
+            return 2
+    backend_name = choose_backend(args.backend)
+    if backend_name == "opencv":
+        print("landmarks: OpenCV backend (this CPU has no AVX, or --backend opencv)")
+    try:
+        detector = make_detector(args.mode, args.models, backend_name, cfg.swap_hands)
+    except ModelMissingError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    try:
+        camera = Camera(args.camera, args.width, args.height)
+    except CameraError as exc:
+        detector.close()
+        print(exc, file=sys.stderr)
+        return 3
+
+    try:
+        backend = RecordingBackend(echo=print) if args.dry_run else PynputBackend()
+        from gesturectl.app import App
+        app = App(args.mode, cfg, backend, camera, detector, preview=not args.no_preview,
+                  control=control, gamepad=gamepad,
+                  global_hotkeys=args.mode in ("air", "game", "gamepad"))
+        if args.record:
+            from gesturectl.recording import Recorder
+            app.pipeline.recorder = Recorder(args.record)
+            print(f"recording landmarks to {args.record}")
+    except Exception:
+        camera.release()
+        detector.close()
+        raise
+    return app.run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

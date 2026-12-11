@@ -22,7 +22,8 @@
 │                  └ backend = PynputBackend | DryRunBackend            │
 │ virtual_keyboard.VirtualKeyboard (Tk Toplevel, topmost, no-activate)  │
 └───────────────────────────────────────────────────────────────────────┘
-app.App  ─ วนลูป: read → detect → control → execute → overlay/imshow → key
+pipeline.Pipeline ─ detect → control → execute (ไม่มี GUI)
+app.App  ─ ลูป Tk: read → Pipeline → overlay → แสดงใน Tk Label (PPM) → ปุ่ม Esc/P/C
 ```
 
 ## 2. Technology Stack (ตามรายงาน และเหตุผล)
@@ -30,7 +31,7 @@ app.App  ─ วนลูป: read → detect → control → execute → overla
 | ชั้น | เทคโนโลยี | เหตุผล |
 |---|---|---|
 | ภาษา | Python 3.13 | MediaPipe/OpenCV มี binding ตรง, Tkinter มากับภาษา (2.3) |
-| ภาพ | OpenCV 5.1 | VideoCapture, cvtColor, วาดจุด, imshow (ตาราง 1) |
+| ภาพ | OpenCV 5.1 (opencv-contrib-python, ติดมากับ mediapipe) | VideoCapture, cvtColor, วาดจุด, เข้ารหัส PPM ให้ Tk (ไม่ใช้ imshow — ดู C13) |
 | ตรวจจับ | MediaPipe Tasks 1.2.3 | Hand 21 จุด / Face 478 จุด จาก RGB กล้องเดียว ทำงานบน CPU (2.5) |
 | สั่งงาน OS | pynput 1.8.2 | ห่อ SendInput บน Windows; มี backend X11/macOS ทำให้ทดสอบบน Linux ได้ (2.7) |
 | GUI | Tkinter | ไม่ต้องติดตั้งเพิ่ม, พอสำหรับปุ่มคีย์บอร์ด |
@@ -57,10 +58,32 @@ app.App  ─ วนลูป: read → detect → control → execute → overla
 | `camera.py` | เปิดกล้อง + ตรวจว่าเปิดได้, อ่านซ้ำเมื่อพลาด | cv2 |
 | `overlay.py` | วาดจุด, ชื่อท่า, สถานะ pause | cv2 |
 | `app.py` | ประกอบทุกส่วน, ลูปหลัก, ปุ่ม Esc/P/C | ทั้งหมด |
-| `platform_win.py` | DPI awareness, WS_EX_NOACTIVATE (no-op บน OS อื่น) | ctypes |
+| `cv_landmarks.py` | สำรองสำหรับ CPU ไม่มี AVX: อ่านโมเดล .tflite จากไฟล์ .task ด้วย `cv2.dnn.readNetFromTFLite`, ทำกราฟของ MediaPipe เอง (SSD anchors + weighted NMS, ROI หมุนตามมือ/หน้า, ติดตามจากจุดของเฟรมก่อน) | cv2, numpy |
+| `detector.choose_backend` / `make_detector` | `auto` = mediapipe ถ้า CPU มี AVX หรือไม่รู้, OpenCV ถ้าไม่มี (`platform_support.cpu_has_avx`); `--backend`, env `GESTURECTL_BACKEND` | – |
+| `head.py` | `head_angles` (จมูกเทียบโครงหน้า หน่วยความกว้างหน้า), `HeadTracker` (ตั้งหน้าตรงจากค่ากลาง 20 เฟรม + One Euro), `HeadMouse` (เมาส์โหมด air, ขยิบตาเทียบค่าตาเปิดของผู้ใช้) | – |
+| `hand_pose.PoseTracker` | ท่ามือจากมุมข้อนิ้ว 3D (world landmarks) + hysteresis + โหวต 3/5 เฟรม, ท่า `pinch` | – |
+| `detector.HandSides` / `SearchRegion` / `FaceRegion` | มือซ้าย/ขวาจากตำแหน่ง; หามือรอบตัว; ซูมหาหน้าเมื่อหาไม่เจอ (นั่งไกล) | – |
+| `recording.py` | บันทึก/อ่านจุดสังเกตเป็น JSON lines (`--record`, `tools/replay.py`) | – |
+| `platform_support.py` | ส่วนต่างของ Windows/macOS/Linux: no-activate, DPI, backend กล้อง, ฟอนต์ไทย, คำเตือน | ctypes / Tk |
+| `x11_typer.py` | พิมพ์ Unicode (ไทย) บน X11 ผ่าน XTest | python-xlib (มากับ pynput) |
+| `pipeline.py` | เฟรม → จุดสังเกต → คำสั่ง, pause, shutdown (ไม่มี GUI) | controls, output |
+| **โหมด air** (ส่วนเสริมตามคำขอผู้ใช้ ไม่อยู่ในรายงาน) | | |
+| `air_control.py` | `AirControl`: หน้า→เมาส์ (ใช้ `FaceControl`), มือเขียน→หมึก→ตัวอักษร, มืออีกข้าง→ปุ่มค้าง; `PoseKeys` | face_control, hand_pose, recognizer |
+| `air_keymap.py`, `keys.py` | ชื่อท่า 5 นิ้ว, ตารางท่า→การกระทำ (ค่าเริ่มต้น + ตรวจค่า), ชื่อปุ่มที่รองรับ | – |
+| `hand_pose.py` | นิ้วที่เหยียด 5 นิ้ว (โป้ง: ระยะปลายโป้ง–P9 / ความกว้างฝ่ามือ) | hand_control, geometry |
+| `recognizer.py` | ตัวจำ $P point-cloud (Vatavu, Anthony & Wobbrock, ICMI 2012) แบบ vectorised, โหลด/บันทึกแม่แบบ JSON | numpy |
+| `charsets.py`, `data/templates.json` | ชุดตัวอักษร en/th/num; แม่แบบจากฟอนต์ 9–11 แบบ (`tools/build_templates.py`) | – |
+| `detector.AirDetector` | HandLandmarker (2 มือ + handedness) + FaceLandmarker ในเฟรมเดียว; `assign_hands` กลับฉลากซ้าย/ขวาเพราะเฟรมไม่กลับด้าน | mediapipe |
+| `tools/eval_recognizer.py` | วัดความแม่นยำแบบตัวแทน leave-one-font-out | build_templates |
+| **โหมด game / gamepad** (ส่วนเสริมตามคำขอผู้ใช้) | | |
+| `game_control.py` | `GameControl`: `FaceStick` (หัน = ความเร็วกล้อง → `MoveBy` สัมพัทธ์, สะสมเศษพิกเซล), `HandStick` (มือซ้าย = จอยเดิน → W/A/S/D มี hysteresis), `PoseAction` (ท่า → การกระทำหลังค้าง `pose_hold`); `GamepadControl` → `PadUpdate` | hand_pose, gamepad |
+| `game_keymap.py` | ตารางท่าค่าเริ่มต้น + ตรวจค่า (`walk/sprint/sneak`, `key:`, `tap:`, `mouse:`, `scroll:`, `pad:`) | air_keymap, keys |
+| `gamepad.py` | `PadState`, `VGamepadBackend` (vgamepad, ไม่บังคับติดตั้ง), `RecordingGamepad` | vgamepad (optional) |
+| `hotkeys.py` | F8/F9 ทั้งระบบ ด้วย pynput listener ใน **โปรเซสแยก** | pynput |
 | `main.py` (ราก) | CLI | app |
 | `tools/download_models.py` | ดาวน์โหลดโมเดล + แสดง SHA-256 | urllib |
 | `tools/benchmark.py` | วัดเวลาอนุมาน/FPS จากภาพ, วิดีโอ หรือกล้อง | detector |
+| `tools/fetch_test_assets.py`, `tools/run_tests.sh` | ภาพทดสอบสาธารณะของ MediaPipe; รันเทสต์ (Linux: Xvfb + Openbox) | – |
 
 ## 4. Data Flow & I/O
 
