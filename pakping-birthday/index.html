@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>สุขสันต์วันเกิดนะ Pakping ♡</title>
+  <meta name="description" content="สมุดวันเกิดวาดมือสำหรับ Pakping — a hand-drawn birthday scrapbook">
+  <meta name="theme-color" content="#FFF8EE">
+  <link rel="preload" href="fonts/mali-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/caveat-brush-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="lang-th">
+
+  <!-- Shared drawing tools: every illustration on the page uses these. -->
+  <svg id="art-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- pencil outline: wobble + grainy coverage -->
+      <filter id="rough" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="wob"/>
+        <feDisplacementMap in="SourceGraphic" in2="wob" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="line"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="8" result="grain"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.95" result="mask"/>
+        <feComposite in="line" in2="mask" operator="in"/>
+      </filter>
+      <!-- watercolour wash: bleeding edge, pigment granulation, darker rim -->
+      <filter id="wc" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="11" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="5" result="t"/>
+        <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.3" result="tm"/>
+        <feComposite in="d" in2="tm" operator="in" result="pig"/>
+        <feMorphology in="d" operator="erode" radius="1.4" result="er"/>
+        <feComposite in="d" in2="er" operator="out" result="rim"/>
+        <feColorMatrix in="rim" type="matrix" values="0.86 0 0 0 0  0 0.8 0 0 0  0 0 0.84 0 0  0 0 0 0.5 0" result="rimD"/>
+        <feMerge><feMergeNode in="pig"/><feMergeNode in="rimD"/></feMerge>
+      </filter>
+      <!-- coloured-pencil hatching for shadows -->
+      <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+        <line x1="0" y1="0" x2="0" y2="5" stroke="#80665D" stroke-width="1" stroke-opacity=".45"/>
+      </pattern>
+      <radialGradient id="flameGlow">
+        <stop offset="0" stop-color="#FFE9A8" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#cover" data-i18n="skip">ข้ามไปยังเนื้อหา</a>
+
+  <!-- floating background hearts / stars / butterflies (filled by main.js) -->
+  <div class="floaters" aria-hidden="true"></div>
+
+  <div class="toolbar">
+    <button class="sticker-btn" id="langBtn" type="button" data-i18n-aria="lang_aria" aria-label="เปลี่ยนเป็นภาษาอังกฤษ"><span data-i18n="lang_btn">EN</span></button>
+    <button class="sticker-btn" id="soundBtn" type="button" aria-pressed="false"><span data-i18n="sound_off">เสียง: ปิด</span></button>
+  </div>
+
+  <nav class="tabs" data-i18n-aria="nav_label" aria-label="สารบัญสมุด">
+    <a href="#cover" class="tab t-pink"><span data-i18n="nav_cover">หน้าปก</span></a>
+    <a href="#wish" class="tab t-butter"><span data-i18n="nav_wish">เป่าเทียน</span></a>
+    <a href="#gifts" class="tab t-lav"><span data-i18n="nav_gifts">ของขวัญ</span></a>
+    <a href="#memories" class="tab t-sage"><span data-i18n="nav_memories">ความทรงจำ</span></a>
+    <a href="#letter" class="tab t-rose"><span data-i18n="nav_letter">จดหมาย</span></a>
+    <a href="#balloons" class="tab t-butter"><span data-i18n="nav_balloons">ลูกโป่ง</span></a>
+  </nav>
+
+  <main>
+    <!-- ============================== COVER ============================== -->
+    <section id="cover" class="page cover" aria-labelledby="cover-h">
+      <div class="sketch-border" aria-hidden="true"></div>
+
+      <div class="corner c-bl layer" data-depth="10" aria-hidden="true">
+        <div class="sway" data-art="flower" data-color="pink" data-seed="2"></div>
+        <div class="sway s2" data-art="tulip" data-color="rose"></div>
+        <div class="sway s3" data-art="flower" data-color="lav" data-seed="6" data-petals="6"></div>
+      </div>
+      <div class="corner c-br layer" data-depth="-8" aria-hidden="true">
+        <div class="sway s2" data-art="flower" data-color="butter" data-center="rose" data-seed="9"></div>
+        <div data-art="leafSprig"></div>
+      </div>
+
+      <div class="cover-grid">
+        <div class="cover-text">
+          <p class="washi washi-pink tag reveal"><span data-i18n="cover_tag">สมุดวันเกิดเล่มเล็ก</span></p>
+          <h1 id="cover-h" class="lettering reveal">
+            <span class="hb">Happy Birthday</span>
+            <span class="big-name"><span class="swash" aria-hidden="true"></span>Pakping</span>
+          </h1>
+          <div class="underline-doodle" data-art="underline" aria-hidden="true"></div>
+          <p class="msg-th reveal" data-i18n="cover_msg">สุขสันต์วันเกิดนะ <span class="name">Pakping</span></p>
+          <p class="sub reveal" data-i18n="cover_sub"></p>
+          <a class="btn-paper reveal" href="#wish"><span data-i18n="cover_btn">เปิดสมุดกันเลย</span> <span class="btn-heart" data-art="heart" aria-hidden="true"></span></a>
+        </div>
+
+        <div class="cover-art" aria-hidden="true">
+          <div class="layer stack-balloons" data-depth="18">
+            <div class="bob b1" data-art="balloon" data-color="pink"></div>
+            <div class="bob b2" data-art="balloon" data-color="lav"></div>
+            <div class="bob b3" data-art="balloon" data-color="butter"></div>
+          </div>
+          <div class="layer polaroid-cover" data-depth="8">
+            <div class="tape tape-sage"></div>
+            <div class="pc-inner">
+              <div data-art="cake" class="cover-cake"></div>
+            </div>
+            <p class="pc-cap hand" data-i18n="cover_date">วันพิเศษของเธอ</p>
+          </div>
+          <div class="layer cover-gift" data-depth="-10">
+            <div class="wiggle" data-art="giftBody" data-color="pink" data-ribbon="lavDeep"></div>
+            <div class="wiggle" data-art="giftLid" data-color="pink" data-ribbon="lavDeep"></div>
+          </div>
+          <div class="layer float-heart h1" data-depth="24"><div class="floaty" data-art="heart"></div></div>
+          <div class="layer float-heart h2" data-depth="-16"><div class="floaty" data-art="heart" data-color="pink"></div></div>
+          <div class="layer twinkle-star st1" data-depth="14"><div class="twinkle" data-art="star"></div></div>
+          <div class="layer twinkle-star st2" data-depth="-20"><div class="twinkle" data-art="sparkle" data-color="lav"></div></div>
+          <div class="note-annot n-cover">
+            <div data-art="arrow" class="annot-arrow"></div>
+            <p class="hand" data-i18n="cover_note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== WISH ============================== -->
+    <section id="wish" class="page" aria-labelledby="wish-h">
+      <div class="sketch-border" aria-hidden="true"></div>
+      <div class="corner c-tr layer" data-depth="8" aria-hidden="true">
+        <div class="twinkle" data-art="star" data-color="butter" data-seed="4"></div>
+        <div class="twinkle t2" data-art="sparkle" data-color="pink"></div>
+      </div>
+      <header class="sec-head reveal">
+        <h2 id="wish-h" class="deco">Make a Wish</h2>
+        <div class="underline-doodle" data-art="underline" aria-hidden="true"></div>
+        <p class="sub" data-i18n="wish_sub"></p>
+      </header>
+
+      <div class="cake-stage reveal">
+        <div class="paper-card cake-card">
+          <div class="tape tape-butter tl"></div>
+          <div class="tape tape-pink tr"></div>
+          <div class="cake-wrap" data-art="cake" id="cake"></div>
+        </div>
+        <p class="status hand-th" id="wishStatus" aria-live="polite"></p>
+        <button class="btn-paper small" id="wishReset" type="button" hidden><span data-i18n="wish_reset"></span></button>
+        <div class="sticky-note sn-wish layer" data-depth="-6"><p class="hand" data-i18n="wish_note"></p></div>
+      </div>
+    </section>
+
+    <!-- ============================== GIFTS ============================== -->
+    <section id="gifts" class="page" aria-labelledby="gifts-h">
+      <div class="sketch-border" aria-hidden="true"></div>
+      <div class="corner c-bl layer" data-depth="-8" aria-hidden="true">
+        <div class="sway" data-art="tulip" data-color="pink"></div>
+        <div class="sway s3" data-art="flower" data-color="sage" data-center="butter" data-seed="12" data-petals="8"></div>
+      </div>
+      <header class="sec-head reveal">
+        <h2 id="gifts-h" class="deco">Little Gifts</h2>
+        <div class="underline-doodle" data-art="underline" aria-hidden="true"></div>
+        <p class="sub" data-i18n="gifts_sub"></p>
+      </header>
+      <div class="bunting" data-art="bunting" aria-hidden="true"></div>
+      <div class="gift-row" id="giftRow"></div>
+      <div class="note-annot n-gifts"><p class="hand" data-i18n="gifts_note"></p><div data-art="swirl" class="annot-swirl" aria-hidden="true"></div></div>
+    </section>
+
+    <!-- ============================== MEMORIES ============================== -->
+    <section id="memories" class="page" aria-labelledby="mem-h">
+      <div class="sketch-border" aria-hidden="true"></div>
+      <div class="corner c-tl layer" data-depth="8" aria-hidden="true">
+        <div class="flutter" data-art="butterfly"></div>
+      </div>
+      <header class="sec-head reveal">
+        <h2 id="mem-h" class="deco">Our Little Memories</h2>
+        <div class="underline-doodle" data-art="underline" aria-hidden="true"></div>
+        <p class="sub" data-i18n="mem_sub"></p>
+      </header>
+      <div class="polaroids" id="polaroids"></div>
+    </section>
+
+    <!-- ============================== LETTER ============================== -->
+    <section id="letter" class="page" aria-labelledby="letter-h">
+      <div class="sketch-border" aria-hidden="true"></div>
+      <div class="corner c-br layer" data-depth="-8" aria-hidden="true">
+        <div class="sway" data-art="flower" data-color="rose" data-seed="15"></div>
+        <div class="sway s2" data-art="flower" data-color="lav" data-center="butter" data-seed="3" data-petals="6"></div>
+      </div>
+      <header class="sec-head reveal">
+        <h2 id="letter-h" class="deco">A Letter for You</h2>
+        <div class="underline-doodle" data-art="underline" aria-hidden="true"></div>
+        <p class="sub" data-i18n="letter_sub"></p>
+      </header>
+
+      <div class="letter-stage reveal">
+        <button class="envelope" id="envelope" type="button" aria-expanded="false" aria-controls="letterSheet" data-i18n-aria="env_label">
+          <span class="env-back" data-art="envBack"></span>
+          <span class="env-peek"><span class="hand-th" data-i18n="env_peek"></span></span>
+          <span class="env-front" data-art="envFront"></span>
+          <span class="env-flap" data-art="envFlap"></span>
+        </button>
+
+        <article class="letter-sheet" id="letterSheet" hidden>
+          <div class="tape tape-lav tc"></div>
+          <div class="fold f1" aria-hidden="true"></div>
+          <div class="fold f2" aria-hidden="true"></div>
+          <h3 class="letter-to hand-th" data-i18n="letter_to"></h3>
+          <p data-i18n="letter_p1"></p>
+          <p data-i18n="letter_p2"></p>
+          <p data-i18n="letter_p3"></p>
+          <p class="letter-sign hand-th" data-i18n="letter_sign"></p>
+          <div class="letter-doodles" aria-hidden="true">
+            <div data-art="heart" data-color="pink"></div>
+            <div data-art="star"></div>
+            <div data-art="heart" data-color="lav"></div>
+          </div>
+          <button class="btn-paper small" id="letterClose" type="button"><span data-i18n="letter_close"></span></button>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================== BALLOONS / FINALE ============================== -->
+    <section id="balloons" class="page finale" aria-labelledby="bal-h">
+      <div class="sketch-border" aria-hidden="true"></div>
+      <div class="corner c-tl layer" data-depth="10" aria-hidden="true">
+        <div class="sway" data-art="flower" data-color="butter" data-center="rose" data-seed="21"></div>
+      </div>
+      <div class="corner c-tr layer" data-depth="-10" aria-hidden="true">
+        <div class="sway s2" data-art="tulip" data-color="lav"></div>
+        <div class="sway" data-art="flower" data-color="pink" data-seed="8"></div>
+      </div>
+      <header class="sec-head reveal">
+        <h2 id="bal-h" class="deco big">Happy Birthday!</h2>
+        <div class="underline-doodle" data-art="underline" aria-hidden="true"></div>
+        <p class="sub" data-i18n="balloons_sub"></p>
+      </header>
+
+      <div class="balloon-row" id="balloonRow"></div>
+
+      <div class="finale-card paper-card reveal">
+        <div class="tape tape-pink tc"></div>
+        <div class="bow-top" data-art="bow" aria-hidden="true"></div>
+        <p class="final-msg hand-th" data-i18n="final_msg"></p>
+        <p class="sig">with love, always ♡</p>
+        <div class="finale-btns">
+          <button class="btn-paper small" id="balloonReset" type="button"><span data-i18n="balloons_reset"></span></button>
+          <a class="btn-paper small" href="#cover"><span data-i18n="back_top"></span></a>
+        </div>
+      </div>
+
+      <footer class="foot"><div data-art="dots" aria-hidden="true"></div><p class="hand-th" data-i18n="footer"></p></footer>
+    </section>
+  </main>
+
+  <div class="confetti" aria-hidden="true"></div>
+
+  <script src="js/content.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
