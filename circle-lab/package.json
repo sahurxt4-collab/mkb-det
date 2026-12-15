@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:standalone": "vite build -c vite.standalone.config.ts && mv standalone/index.html standalone/circle-lab.html"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
@@ -32,6 +33,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.3",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   }
 }
