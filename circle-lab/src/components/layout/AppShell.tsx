@@ -26,7 +26,7 @@ export function AppShell({ route, onNavigate, children }: { route: RouteId; onNa
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-6 px-4 sm:px-6">
-          <a href="#/playground" className="flex items-center gap-2.5" aria-label="CIRCLE LAB หน้าแรก">
+          <a href="#playground" className="flex items-center gap-2.5" aria-label="CIRCLE LAB หน้าแรก">
             <Logo />
             <span className="leading-none">
               <span className="block font-mono text-[13px] font-medium tracking-[0.22em] text-white">CIRCLE LAB</span>

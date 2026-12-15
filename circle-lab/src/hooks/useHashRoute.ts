@@ -8,7 +8,7 @@ function read(): RouteId {
   return ROUTES.includes(id) ? id : 'playground'
 }
 
-/** Minimal hash router: #/playground, #/calculator, #/formulas, #/practice. */
+/** Minimal hash router: #playground, #calculator, #formulas, #practice (legacy #/name also read). */
 export function useHashRoute(): [RouteId, (id: RouteId) => void] {
   const [route, setRoute] = useState<RouteId>(read)
   useEffect(() => {
@@ -17,7 +17,7 @@ export function useHashRoute(): [RouteId, (id: RouteId) => void] {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   const navigate = useCallback((id: RouteId) => {
-    if (read() !== id) window.location.hash = `/${id}`
+    if (read() !== id) window.location.hash = id
     window.scrollTo({ top: 0 })
   }, [])
   return [route, navigate]
