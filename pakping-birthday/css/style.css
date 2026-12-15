@@ -20,6 +20,7 @@
 
 /* ---------- palette & type ---------- */
 :root {
+  color-scheme: light;
   --cream: #FFF8EE;
   --paper: #FFFDF8;
   --pink: #F6C5D3;
